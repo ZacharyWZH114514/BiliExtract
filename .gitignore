@@ -1,0 +1,7 @@
+/target/
+/test_out/
+/dist/
+/assets/bin/*.exe
+*.exe
+*.zip
+*.log
