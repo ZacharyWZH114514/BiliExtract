@@ -1,0 +1,56 @@
+name: Bug 报告
+description: 报告 BiliExtract 使用中遇到的问题
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请确认已阅读 README，并**不要**在 Issue 中粘贴 Cookie、SESSDATA、令牌或其他敏感信息。
+  - type: input
+    id: version
+    attributes:
+      label: BiliExtract 版本
+      placeholder: 例如 v1.2.1 安装版 / 便携版
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: 使用形态
+      options:
+        - 安装版
+        - 便携版
+        - 单文件 exe
+        - 从源码运行
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 问题描述
+      description: 发生了什么？你期望发生什么？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志或截图（可选）
+      description: 可附截图，或 app.log 中相关片段。安装版路径为 %LOCALAPPDATA%\BiliExtract\app.log，便携版为 BiliExtractData\app.log。请先移除 Cookie、令牌等敏感信息。
+      render: text
+  - type: input
+    id: system
+    attributes:
+      label: 系统与显示环境
+      placeholder: 例如 Windows 11 23H2 / 2560×1440 / 175% 缩放

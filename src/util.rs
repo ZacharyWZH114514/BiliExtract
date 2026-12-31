@@ -265,9 +265,22 @@ pub fn open_path(path: &Path) {
     let _ = Command::new(explorer_exe()).arg(path).spawn();
 }
 
+/// Build the raw Explorer command line argument used to reveal and select a file.
+/// Explorer expects `/select,"<path>"`; letting Rust quote the whole argument
+/// produces `"/select,<path>"`, which Explorer fails to recognize when the path
+/// contains spaces, and then opens the last-used folder instead.
+pub fn reveal_raw_arg(path: &Path) -> String {
+    format!("/select,\"{}\"", path.display())
+}
+
 pub fn reveal_path(path: &Path) {
-    let arg = format!("/select,{}", path.display());
-    let _ = Command::new(explorer_exe()).arg(arg).spawn();
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let _ = Command::new(explorer_exe())
+            .raw_arg(reveal_raw_arg(path))
+            .spawn();
+    }
 }
 
 pub fn open_url(url: &str) {
@@ -383,5 +396,13 @@ mod tests {
         assert_eq!(human_size(5 * 1024 * 1024), "5.0 MB");
         assert_eq!(format_duration(204.07), "03:24");
         assert_eq!(format_duration(3661.0), "1:01:01");
+    }
+
+    #[test]
+    fn reveal_argument_keeps_select_switch_outside_quotes() {
+        assert_eq!(
+            reveal_raw_arg(Path::new(r"C:\Videos\人生30,000天 视频.mp4")),
+            "/select,\"C:\\Videos\\人生30,000天 视频.mp4\""
+        );
     }
 }

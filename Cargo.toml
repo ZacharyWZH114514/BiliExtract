@@ -1,6 +1,6 @@
 [package]
 name = "biliextract"
-version = "1.2.0"
+version = "1.2.1"
 edition = "2021"
 description = "BiliExtract - a native Windows desktop downloader for Bilibili videos"
 license-file = "LICENSE"

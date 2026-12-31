@@ -2,27 +2,27 @@
 SetCompressor /SOLID lzma
 
 !define APP_NAME "BiliExtract"
-!define APP_VERSION "1.2.0"
+!define APP_VERSION "1.2.1"
 !define APP_PUBLISHER "ZacharyWZH"
 !define APP_EXE "BiliExtract.exe"
 
 Name "BiliExtract"
 Caption "安装 BiliExtract"
 BrandingText "BiliExtract · 哔哩视频提取器"
-OutFile "..\dist\BiliExtract-v1.2.0-setup.exe"
+OutFile "..\dist\BiliExtract-v1.2.1-setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\BiliExtract"
 InstallDirRegKey HKCU "Software\BiliExtract" "InstallDir"
 RequestExecutionLevel user
 ShowInstDetails show
 ShowUninstDetails show
 
-VIProductVersion "1.2.0.0"
+VIProductVersion "1.2.1.0"
 VIAddVersionKey /LANG=2052 "ProductName" "BiliExtract"
 VIAddVersionKey /LANG=2052 "FileDescription" "BiliExtract 安装程序"
 VIAddVersionKey /LANG=2052 "CompanyName" "ZacharyWZH"
 VIAddVersionKey /LANG=2052 "LegalCopyright" "Copyright (c) 2026 ZacharyWZH"
-VIAddVersionKey /LANG=2052 "FileVersion" "1.2.0"
-VIAddVersionKey /LANG=2052 "ProductVersion" "1.2.0"
+VIAddVersionKey /LANG=2052 "FileVersion" "1.2.1"
+VIAddVersionKey /LANG=2052 "ProductVersion" "1.2.1"
 
 !include "MUI2.nsh"
 

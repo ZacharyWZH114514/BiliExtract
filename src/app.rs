@@ -36,7 +36,8 @@ const AMBER: Color32 = Color32::from_rgb(251, 191, 36);
 const WHITE: Color32 = Color32::from_rgb(255, 255, 255);
 
 const APP_TITLE: &str = "BiliExtract · 哔哩视频提取器";
-const APP_VERSION: &str = "1.2.0";
+const APP_VERSION: &str = "1.2.1";
+const ISSUE_URL: &str = "https://github.com/ZacharyWZH114514/BiliExtract/issues";
 const LICENSE_TEXT: &str = include_str!("../LICENSE");
 const THIRD_PARTY_TEXT: &str = include_str!("../THIRD_PARTY_NOTICES.md");
 
@@ -1514,6 +1515,7 @@ impl BiliExtractApp {
     }
 
     fn show_footer(&mut self, ctx: &egui::Context) {
+        let mut open_issue = false;
         egui::TopBottomPanel::bottom("footer")
             .frame(
                 Frame::default()
@@ -1544,9 +1546,27 @@ impl BiliExtractApp {
                             )
                             .selectable(false),
                         );
+                        ui.add_space(10.0);
+                        let issue_link = ui.add(
+                            egui::Label::new(
+                                RichText::new("如遇 bug 请提交 Issue")
+                                    .size(11.0)
+                                    .color(ACCENT),
+                            )
+                            .sense(Sense::click()),
+                        );
+                        if issue_link.hovered() {
+                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                        }
+                        if issue_link.clicked() {
+                            open_issue = true;
+                        }
                     });
                 });
             });
+        if open_issue {
+            open_url(ISSUE_URL);
+        }
     }
 
     fn show_account_card(&mut self, ui: &mut egui::Ui) {
@@ -2731,6 +2751,33 @@ impl BiliExtractApp {
                                     )
                                     .wrap(),
                                 );
+                                ui.add_space(8.0);
+                                ui.add(
+                                    egui::Label::new(
+                                        RichText::new("问题反馈")
+                                            .size(13.5)
+                                            .strong()
+                                            .color(TEXT),
+                                    )
+                                    .selectable(false),
+                                );
+                                ui.add_space(2.0);
+                                ui.add(
+                                    egui::Label::new(
+                                        RichText::new(
+                                            "如遇 bug，请到 GitHub Issues 提交反馈，并尽量附上版本号、复现步骤与日志（请勿包含 Cookie、令牌或其他敏感信息）。",
+                                        )
+                                        .size(12.5)
+                                        .color(MUTED),
+                                    )
+                                    .wrap(),
+                                );
+                                ui.add_space(4.0);
+                                if button_ex(ui, "提交 Issue", true, false, [104.0, 30.0])
+                                    .clicked()
+                                {
+                                    open_url(ISSUE_URL);
+                                }
                                 ui.add_space(10.0);
                                 if button_ex(
                                     ui,
@@ -2987,6 +3034,7 @@ impl BiliExtractApp {
             return;
         };
         let mut close = false;
+        let mut open_issue = false;
         egui::Window::new("提示")
             .collapsible(false)
             .resizable(false)
@@ -3005,12 +3053,20 @@ impl BiliExtractApp {
                     egui::Label::new(RichText::new(&message).size(13.5).color(TEXT)).wrap(),
                 );
                 ui.add_space(12.0);
-                ui.vertical_centered(|ui| {
-                    if button_ex(ui, "知道了", true, true, [104.0, 36.0]).clicked() {
-                        close = true;
+                ui.horizontal(|ui| {
+                    if button_ex(ui, "提交 Issue", true, false, [108.0, 36.0]).clicked() {
+                        open_issue = true;
                     }
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if button_ex(ui, "知道了", true, true, [104.0, 36.0]).clicked() {
+                            close = true;
+                        }
+                    });
                 });
             });
+        if open_issue {
+            open_url(ISSUE_URL);
+        }
         if close {
             self.alert = None;
         }

@@ -11,11 +11,11 @@
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-d94f6b.svg)](https://github.com/the-shop/mitnc)
 [![Rust](https://img.shields.io/badge/Rust-2021-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4?logo=windows)
-![Version](https://img.shields.io/badge/Version-1.2.0-00AEEC)
+![Version](https://img.shields.io/badge/Version-1.2.1-00AEEC)
 [![FFmpeg](https://img.shields.io/badge/FFmpeg-9.0.2-62b94f?logo=ffmpeg&logoColor=white)](https://ffmpeg.org/)
 [![GitHub](https://img.shields.io/badge/GitHub-ZacharyWZH114514%2FBiliExtract-181717?logo=github)](https://github.com/ZacharyWZH114514/BiliExtract)
 
-[下载](#-下载) · [界面预览](#-界面预览) · [功能特性](#-功能特性) · [从源码构建](#-从源码构建) · [许可证](#-许可证)
+[下载](#-下载) · [界面预览](#-界面预览) · [功能特性](#-功能特性) · [从源码构建](#-从源码构建) · [问题反馈](#-问题反馈) · [许可证](#-许可证)
 
 </div>
 
@@ -32,13 +32,13 @@
 
 | 版本 | 文件 | 说明 |
 | --- | --- | --- |
-| **安装版** | [`BiliExtract-v1.2.0-setup.exe`](../../releases/latest/download/BiliExtract-v1.2.0-setup.exe) | 双击按向导安装，完成后可勾选 **启动 BiliExtract**；自动创建开始菜单与桌面快捷方式，带卸载程序 |
-| **便携版** | [`BiliExtract-v1.2.0-portable.zip`](../../releases/latest/download/BiliExtract-v1.2.0-portable.zip) | 解压即用，无需安装；数据、设置、登录态与 FFmpeg 全部保存在程序旁的 `BiliExtractData` 目录 |
+| **安装版** | [`BiliExtract-v1.2.1-setup.exe`](../../releases/latest/download/BiliExtract-v1.2.1-setup.exe) | 双击按向导安装，完成后可勾选 **启动 BiliExtract**；自动创建开始菜单与桌面快捷方式，带卸载程序 |
+| **便携版** | [`BiliExtract-v1.2.1-portable.zip`](../../releases/latest/download/BiliExtract-v1.2.1-portable.zip) | 解压即用，无需安装；数据、设置、登录态与 FFmpeg 全部保存在程序旁的 `BiliExtractData` 目录 |
 | 校验 | [`SHA256SUMS.txt`](../../releases/latest/download/SHA256SUMS.txt) | 下载后建议核对 SHA-256 |
 
 ### 安装版
 
-1. 运行 `BiliExtract-v1.2.0-setup.exe`（按当前用户安装，无需管理员权限）。
+1. 运行 `BiliExtract-v1.2.1-setup.exe`（按当前用户安装，无需管理员权限）。
 2. 默认安装到 `%LOCALAPPDATA%\Programs\BiliExtract`；可自行选择目录。
 3. 安装完成后，保持 **“启动 BiliExtract”** 勾选，点击“完成”即可启动。
 4. 开始菜单和桌面会生成快捷方式；可在“设置 → 应用”或开始菜单中卸载。
@@ -47,7 +47,7 @@
 
 ### 便携版
 
-1. 将 `BiliExtract-v1.2.0-portable.zip` 解压到可写目录（不要直接在压缩包里运行）。
+1. 将 `BiliExtract-v1.2.1-portable.zip` 解压到可写目录（不要直接在压缩包里运行）。
 2. 打开文件夹，双击 `BiliExtract.exe` 即可启动。
 3. 因为同目录包含 `portable.flag`，程序会自动进入便携模式：所有数据写入同目录的 `BiliExtractData\`。
 
@@ -90,8 +90,10 @@
 - **完成提醒**：下载完成后在应用右下角显示完成卡片（可打开文件 / 打开文件夹 / 关闭，自动消失）；应用在后台或最小化时，由下载线程直接发送 Windows 右下角系统通知。
 - **下载历史**：记录最近 30 条下载，可直接打开文件或定位所在文件夹。
 - **文件夹管理**：默认保存到 `视频\BiliExtract`，支持更改目录、打开目录、一键恢复默认目录；下载完成后可一键打开文件所在位置。
+- **路径兼容**：`打开文件夹` / `所在位置` 使用 Explorer 原生命令行 `/select,"路径"`，含空格、逗号、中文的路径也能正确定位并选中文件（v1.2.1 修复）。
 - **深色原生界面**：卡片式布局、20 px 左右栏间距、扫码弹窗、关于界面与内置许可证查看器。
 - **关于与许可**：应用内可查看第三方组件声明、FFmpeg GPLv3 说明与 MITNC-1.1 许可证全文。
+- **问题反馈**：页脚、错误提示弹窗与关于界面均提供「如遇 bug 请提交 Issue」入口，直达 GitHub Issues。
 - **隐私**：无遥测、无统计、无后台上传。
 
 ## 🚀 快速开始
@@ -154,7 +156,7 @@ cargo build --release
 
 ```powershell
 # 构建便携目录
-$stage = "dist\BiliExtract-v1.2.0-portable"
+$stage = "dist\BiliExtract-v1.2.1-portable"
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 Copy-Item target\release\biliextract.exe "$stage\BiliExtract.exe"
 Copy-Item LICENSE, THIRD_PARTY_NOTICES.md, README.md, SIGNING.md $stage
@@ -162,9 +164,9 @@ Copy-Item signing, docs -Destination $stage -Recurse
 New-Item -ItemType Directory -Force -Path "$stage\assets" | Out-Null
 Copy-Item assets\icon.png, assets\icon.ico "$stage\assets"
 Set-Content "$stage\portable.flag" "BiliExtract portable mode"
-Compress-Archive -Path $stage -DestinationPath "dist\BiliExtract-v1.2.0-portable.zip" -Force
+Compress-Archive -Path $stage -DestinationPath "dist\BiliExtract-v1.2.1-portable.zip" -Force
 
-# 编译安装包（输出到 dist\BiliExtract-v1.2.0-setup.exe）
+# 编译安装包（输出到 dist\BiliExtract-v1.2.1-setup.exe）
 makensis installer\BiliExtract.nsi
 ```
 
@@ -205,6 +207,18 @@ BiliExtract/
 ├─ SIGNING.md              # 代码签名说明
 └─ README.md
 ```
+
+## 🐞 问题反馈
+
+如遇 bug，欢迎到 [GitHub Issues](https://github.com/ZacharyWZH114514/BiliExtract/issues) 提交反馈。应用内页脚、错误弹窗和「关于」界面也都有「如遇 bug 请提交 Issue」入口。
+
+提交时请尽量附带：
+
+1. BiliExtract 版本号与使用形态（安装版 / 便携版 / 从源码运行）；
+2. 复现步骤与期望行为；
+3. 相关截图或日志（安装版位于 `%LOCALAPPDATA%\BiliExtract\app.log`，便携版位于 `BiliExtractData\app.log`）。
+
+> 请勿在 Issue 中粘贴 Cookie、SESSDATA、GitHub 令牌或其他敏感信息。
 
 ## 🧾 许可证与声明
 

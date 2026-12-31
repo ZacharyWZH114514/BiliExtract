@@ -8,8 +8,8 @@ fn main() {
     res.set("ProductName", "BiliExtract");
     res.set("FileDescription", "BiliExtract - Bilibili Video Extractor");
     res.set("OriginalFilename", "BiliExtract.exe");
-    res.set("ProductVersion", "1.2.0");
-    res.set("FileVersion", "1.2.0");
+    res.set("ProductVersion", "1.2.1");
+    res.set("FileVersion", "1.2.1");
     res.set("InternalName", "BiliExtract");
     res.set(
         "LegalCopyright",
