@@ -1,0 +1,160 @@
+#!/bin/bash
+
+# BiliExtract - fnOS lifecycle script (start / stop / status)
+#
+# The Web UI and downloader run as the package user. Login state and download
+# history live in TRIM_PKGVAR; downloaded files go to the first declared share
+# path. The listening port is manifest.service_port (default 18080).
+
+APP_DIR="${TRIM_APPDEST:-/var/apps/${TRIM_APPNAME:-biliextract}/target}"
+DATA_DIR="${TRIM_PKGVAR:-/var/apps/${TRIM_APPNAME:-biliextract}/var}"
+LOG_FILE="${DATA_DIR}/info.log"
+PID_FILE="${DATA_DIR}/app.pid"
+PORT="${TRIM_SERVICE_PORT:-18080}"
+HOST="${BILIEXTRACT_HOST:-0.0.0.0}"
+
+mkdir -p "${DATA_DIR}" 2>/dev/null
+
+log_msg() {
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - $*" >> "${LOG_FILE}"
+}
+
+check_process() {
+    kill -0 "$1" 2>/dev/null
+}
+
+status_app() {
+    if [ -f "${PID_FILE}" ]; then
+        pid=$(head -n 1 "${PID_FILE}" 2>/dev/null | tr -d '[:space:]')
+        if [ -n "${pid}" ] && check_process "${pid}"; then
+            return 0
+        fi
+        rm -f "${PID_FILE}" 2>/dev/null
+    fi
+    return 1
+}
+
+# Packages built on Windows may not carry the Unix executable bit. Use the
+# installed file when possible, otherwise keep a private executable copy under
+# TRIM_PKGVAR. Prints the resolved binary path to stdout.
+resolve_binary() {
+    src="$1"
+    name="$2"
+    dst="${DATA_DIR}/bin/${name}"
+    marker="${DATA_DIR}/bin/.${name}.appver"
+    version="${TRIM_APPVER:-dev}"
+
+    if [ ! -s "${src}" ]; then
+        return 1
+    fi
+    if [ ! -x "${src}" ]; then
+        chmod 755 "${src}" 2>/dev/null
+    fi
+    if [ -x "${src}" ]; then
+        printf '%s' "${src}"
+        return 0
+    fi
+    mkdir -p "${DATA_DIR}/bin" 2>/dev/null || return 1
+    if [ -x "${dst}" ] && [ -s "${dst}" ] && [ "$(cat "${marker}" 2>/dev/null)" = "${version}" ]; then
+        printf '%s' "${dst}"
+        return 0
+    fi
+    rm -f "${dst}.tmp" 2>/dev/null
+    cp -f "${src}" "${dst}.tmp" 2>/dev/null || return 1
+    chmod 755 "${dst}.tmp" 2>/dev/null || { rm -f "${dst}.tmp"; return 1; }
+    mv -f "${dst}.tmp" "${dst}" 2>/dev/null || { rm -f "${dst}.tmp"; return 1; }
+    printf '%s' "${version}" > "${marker}" 2>/dev/null
+    printf '%s' "${dst}"
+}
+
+resolve_download_dir() {
+    dir=""
+    if [ -n "${TRIM_DATA_SHARE_PATHS:-}" ]; then
+        dir="${TRIM_DATA_SHARE_PATHS%%:*}"
+    fi
+    if [ -z "${dir}" ]; then
+        dir="/var/apps/${TRIM_APPNAME:-biliextract}/share/downloads"
+    fi
+    if ! mkdir -p "${dir}" 2>/dev/null; then
+        dir="${DATA_DIR}/downloads"
+        mkdir -p "${dir}" 2>/dev/null || return 1
+    fi
+    printf '%s' "${dir}"
+}
+
+start_app() {
+    if status_app; then
+        return 0
+    fi
+
+    server_bin=$(resolve_binary "${APP_DIR}/biliextract-server" "biliextract-server") || {
+        log_msg "ERROR: biliextract-server is missing or not runnable under ${APP_DIR}"
+        return 1
+    }
+    ffmpeg_bin=$(resolve_binary "${APP_DIR}/ffmpeg" "ffmpeg") || {
+        log_msg "ERROR: bundled ffmpeg is missing or not runnable under ${APP_DIR}"
+        return 1
+    }
+    download_dir=$(resolve_download_dir) || {
+        log_msg "ERROR: cannot create the download directory"
+        return 1
+    }
+
+    log_msg "Starting BiliExtract ${TRIM_APPVER:-unknown} on ${HOST}:${PORT}"
+    log_msg "server=${server_bin} ffmpeg=${ffmpeg_bin} downloads=${download_dir}"
+
+    BILIEXTRACT_DATA_DIR="${DATA_DIR}" \
+    BILIEXTRACT_DOWNLOAD_DIR="${download_dir}" \
+    BILIEXTRACT_HOST="${HOST}" \
+    BILIEXTRACT_PORT="${PORT}" \
+    FFMPEG_PATH="${ffmpeg_bin}" \
+    nohup "${server_bin}" >> "${LOG_FILE}" 2>&1 < /dev/null &
+    pid=$!
+    printf '%s' "${pid}" > "${PID_FILE}"
+    sleep 1
+    if ! check_process "${pid}"; then
+        log_msg "ERROR: BiliExtract stopped during startup (port ${PORT} may already be in use)"
+        rm -f "${PID_FILE}" 2>/dev/null
+        return 1
+    fi
+    return 0
+}
+
+stop_app() {
+    log_msg "Stopping BiliExtract"
+    if [ -r "${PID_FILE}" ]; then
+        pid=$(head -n 1 "${PID_FILE}" 2>/dev/null | tr -d '[:space:]')
+        if [ -n "${pid}" ] && check_process "${pid}"; then
+            kill -TERM "${pid}" 2>/dev/null
+            count=0
+            while check_process "${pid}" && [ "${count}" -lt 10 ]; do
+                sleep 1
+                count=$((count + 1))
+            done
+            if check_process "${pid}"; then
+                kill -KILL "${pid}" 2>/dev/null
+                sleep 1
+            fi
+        fi
+        rm -f "${PID_FILE}" 2>/dev/null
+    fi
+    return 0
+}
+
+case "${1:-}" in
+    start)
+        start_app
+        ;;
+    stop)
+        stop_app
+        ;;
+    status)
+        if status_app; then
+            exit 0
+        fi
+        exit 3
+        ;;
+    *)
+        exit 1
+        ;;
+esac

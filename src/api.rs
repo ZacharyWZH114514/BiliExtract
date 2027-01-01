@@ -1202,6 +1202,7 @@ pub enum QrPoll {
     Error(String),
 }
 
+#[derive(Clone)]
 pub struct QrSession {
     client: Client,
     pub cookies: Vec<Cookie>,

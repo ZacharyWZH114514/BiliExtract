@@ -1,10 +1,16 @@
 use regex::Regex;
 use std::path::{Path, PathBuf};
+#[cfg(windows)]
 use std::process::Command;
 use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub fn app_data_dir() -> PathBuf {
+    if let Ok(dir) = std::env::var("BILIEXTRACT_DATA_DIR") {
+        if !dir.trim().is_empty() {
+            return PathBuf::from(dir);
+        }
+    }
     // Portable mode: if a `portable.flag` file sits next to the executable,
     // keep settings, history, encrypted session and FFmpeg beside the app
     // instead of under %LOCALAPPDATA%.
@@ -255,15 +261,20 @@ pub fn media_file_base(media: &crate::models::ParsedMedia, page: &crate::models:
     sanitize_filename(&raw, 96)
 }
 
+#[cfg(windows)]
 fn explorer_exe() -> PathBuf {
     std::env::var("WINDIR")
         .map(|windir| PathBuf::from(windir).join("explorer.exe"))
         .unwrap_or_else(|_| PathBuf::from("explorer.exe"))
 }
 
+#[cfg(windows)]
 pub fn open_path(path: &Path) {
     let _ = Command::new(explorer_exe()).arg(path).spawn();
 }
+
+#[cfg(not(windows))]
+pub fn open_path(_path: &Path) {}
 
 /// Build the raw Explorer command line argument used to reveal and select a file.
 /// Explorer expects `/select,"<path>"`; letting Rust quote the whole argument
@@ -281,13 +292,21 @@ pub fn reveal_path(path: &Path) {
             .raw_arg(reveal_raw_arg(path))
             .spawn();
     }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+    }
 }
 
+#[cfg(windows)]
 pub fn open_url(url: &str) {
     let _ = Command::new("rundll32.exe")
         .args(["url.dll,FileProtocolHandler", url])
         .spawn();
 }
+
+#[cfg(not(windows))]
+pub fn open_url(_url: &str) {}
 
 /// Read Unicode text from the Windows clipboard. Returns None if unavailable.
 #[cfg(windows)]

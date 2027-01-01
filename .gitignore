@@ -2,6 +2,9 @@
 /test_out/
 /dist/
 /assets/bin/*.exe
+/fnos/biliextract/app/biliextract-server
+/fnos/biliextract/app/ffmpeg
 *.exe
 *.zip
+*.fpk
 *.log
