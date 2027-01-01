@@ -33,6 +33,12 @@ BiliExtract 的 fnOS 适配不是把 Windows 桌面界面搬过去，而是复�
 dist/BiliExtract-v1.2.1-fnos-x86.fpk
 ```
 
+已发布为 GitHub 预发布：[v1.2.1-fnos](https://github.com/ZacharyWZH114514/BiliExtract/releases/tag/v1.2.1-fnos)
+
+- 下载：[`BiliExtract-v1.2.1-fnos-x86.fpk`](https://github.com/ZacharyWZH114514/BiliExtract/releases/download/v1.2.1-fnos/BiliExtract-v1.2.1-fnos-x86.fpk)
+- 校验：[`SHA256SUMS.txt`](https://github.com/ZacharyWZH114514/BiliExtract/releases/download/v1.2.1-fnos/SHA256SUMS.txt)
+- SHA-256：`b2002698510b7ebe7d0841655ca200c834077bd8320676735bfe403c44ec46b8`
+
 包内包含：
 
 - `biliextract-server`：`x86_64-unknown-linux-musl` 静态链接的 Rust 后端（同时内嵌 Web 前端、图标）。

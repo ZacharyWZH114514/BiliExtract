@@ -37,6 +37,8 @@
 | **便携版** | [`BiliExtract-v1.2.1-portable.zip`](../../releases/latest/download/BiliExtract-v1.2.1-portable.zip) | 解压即用，无需安装；数据、设置、登录态与 FFmpeg 全部保存在程序旁的 `BiliExtractData` 目录 |
 | 校验 | [`SHA256SUMS.txt`](../../releases/latest/download/SHA256SUMS.txt) | 下载后建议核对 SHA-256 |
 
+> **fnOS 版**：[`BiliExtract-v1.2.1-fnos-x86.fpk`](../../releases/download/v1.2.1-fnos/BiliExtract-v1.2.1-fnos-x86.fpk)（[v1.2.1-fnos 预发布](../../releases/tag/v1.2.1-fnos)，未签名本地测试包；[校验文件](../../releases/download/v1.2.1-fnos/SHA256SUMS.txt)）。Windows 版不受影响。
+
 ### 安装版
 
 1. 运行 `BiliExtract-v1.2.1-setup.exe`（按当前用户安装，无需管理员权限）。
@@ -64,7 +66,7 @@
   <br><sub>Web 界面预览（演示数据；实际保存路径以 NAS 环境为准）</sub>
 </p>
 
-- 当前产物为**未签名本地测试包**：`dist/BiliExtract-v1.2.1-fnos-x86.fpk`（构建产物不提交进 Git）。
+- 当前产物为**未签名本地测试包**：`dist/BiliExtract-v1.2.1-fnos-x86.fpk`（构建产物不提交进 Git）；已发布为 [v1.2.1-fnos 预发布](../../releases/tag/v1.2.1-fnos)。
 - 安装、端口、数据目录、安全注意、构建方法与已知限制见 **[FNOS.md](FNOS.md)**。
 - 本次未在 fnOS 实机安装验证；Web 服务仅提供 HTTP、没有应用级认证，请只在可信局域网使用。
 
@@ -131,7 +133,7 @@
 
 ### fnOS NAS 版
 
-1. 按 [FNOS.md](FNOS.md) 安装并启动 `.fpk`。
+1. 从 [v1.2.1-fnos 预发布](../../releases/tag/v1.2.1-fnos) 下载 `.fpk`，按 [FNOS.md](FNOS.md) 安装并启动。
 2. 从 fnOS 桌面打开 BiliExtract，或在浏览器访问 `http://<NAS_IP>:18080/`。
 3. 粘贴链接 → 选择分 P / 画质 → 下载；文件会保存到 `biliextract/downloads` 共享目录，页面「保存位置」会显示实际路径。
 
