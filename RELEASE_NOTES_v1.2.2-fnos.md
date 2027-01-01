@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://github.com/ZacharyWZH114514/BiliExtract/raw/main/assets/icon.png" width="96" alt="BiliExtract">
+<img src="https://github.com/ZacharyWZH114514/BiliExtract/raw/v1.2.2-fnos/assets/icon.png" width="96" alt="BiliExtract">
 
 # BiliExtract for fnOS · v1.2.2
 
@@ -20,7 +20,7 @@
 > 这是 **未签名（`fnpack build --nosign`）的预发布测试包**，且尚未在 fnOS 实机验证。请只在可信局域网内安装测试。
 
 <p align="center">
-  <img src="https://github.com/ZacharyWZH114514/BiliExtract/raw/main/docs/fnos-download-dir.png" alt="更改下载目录" width="760">
+  <img src="https://github.com/ZacharyWZH114514/BiliExtract/raw/v1.2.2-fnos/docs/fnos-download-dir.png" alt="更改下载目录" width="760">
   <br><sub>在「保存位置 → 更改」中设置下载目录（演示数据）</sub>
 </p>
 
@@ -80,7 +80,7 @@ dd061523d246e3a6ef0e2241024914a1145b907ed6df8022b4afbdbf5c9fd7fc  BiliExtract-v1
 
 ## 📚 更多
 
-安装、数据目录、安全说明、从源码构建与签名步骤见 [FNOS.md](https://github.com/ZacharyWZH114514/BiliExtract/blob/main/FNOS.md)。
+安装、数据目录、安全说明、从源码构建与签名步骤见 [FNOS.md](https://github.com/ZacharyWZH114514/BiliExtract/blob/v1.2.2-fnos/FNOS.md)。
 
 如遇 bug，请到 [GitHub Issues](https://github.com/ZacharyWZH114514/BiliExtract/issues) 提交；请附 fnOS 版本、架构、复现步骤与 `${TRIM_PKGVAR}/info.log`（**请先删除 Cookie 与其他敏感信息**）。
 
