@@ -11,7 +11,7 @@
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-d94f6b.svg)](https://github.com/the-shop/mitnc)
 [![Rust](https://img.shields.io/badge/Rust-2021-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4?logo=windows)
-![fnOS](https://img.shields.io/badge/fnOS-x86_64%20fpk-00AEEC)
+![fnOS](https://img.shields.io/badge/fnOS-v1.2.2%20pre--release-00AEEC)
 ![Version](https://img.shields.io/badge/Version-1.2.1-00AEEC)
 [![FFmpeg](https://img.shields.io/badge/FFmpeg-9.0.2-62b94f?logo=ffmpeg&logoColor=white)](https://ffmpeg.org/)
 [![GitHub](https://img.shields.io/badge/GitHub-ZacharyWZH114514%2FBiliExtract-181717?logo=github)](https://github.com/ZacharyWZH114514/BiliExtract)
@@ -37,7 +37,7 @@
 | **便携版** | [`BiliExtract-v1.2.1-portable.zip`](../../releases/latest/download/BiliExtract-v1.2.1-portable.zip) | 解压即用，无需安装；数据、设置、登录态与 FFmpeg 全部保存在程序旁的 `BiliExtractData` 目录 |
 | 校验 | [`SHA256SUMS.txt`](../../releases/latest/download/SHA256SUMS.txt) | 下载后建议核对 SHA-256 |
 
-> **fnOS 版**：[`BiliExtract-v1.2.1-fnos-x86.fpk`](../../releases/download/v1.2.1-fnos/BiliExtract-v1.2.1-fnos-x86.fpk)（[v1.2.1-fnos 预发布](../../releases/tag/v1.2.1-fnos)，未签名本地测试包；[校验文件](../../releases/download/v1.2.1-fnos/SHA256SUMS.txt)）。Windows 版不受影响。
+> **fnOS 版**：[`BiliExtract-v1.2.2-fnos-x86.fpk`](../../releases/download/v1.2.2-fnos/BiliExtract-v1.2.2-fnos-x86.fpk)（[v1.2.2-fnos 预发布](../../releases/tag/v1.2.2-fnos)，未签名本地测试包；[校验文件](../../releases/download/v1.2.2-fnos/SHA256SUMS.txt)）。Windows 版不受影响。
 
 ### 安装版
 
@@ -59,14 +59,20 @@
 
 ## 🧩 fnOS 适配
 
-除 Windows 桌面版外，BiliExtract 还提供 **飞牛 fnOS Native 应用**：后端是 Rust HTTP 服务（内嵌 Web 前端），打包为 x86_64 `.fpk`，不需要 Docker。安装后从飞牛桌面打开，即可在浏览器界面中解析、选择画质、登录、下载与查看历史；文件写入 fnOS 共享目录 `biliextract/downloads`。
+除 Windows 桌面版外，BiliExtract 还提供 **飞牛 fnOS Native 应用**：后端是 Rust HTTP 服务（内嵌 Web 前端），打包为 x86_64 `.fpk`，不需要 Docker。安装后从飞牛桌面打开，即可在浏览器界面中解析、选择画质、登录、下载与查看历史；文件默认写入 fnOS 共享目录 `biliextract/downloads`，也可以在页面「保存位置 → 更改」中选择其他有写入权限的目录。
 
 <p align="center">
   <img src="docs/fnos-web.png" alt="fnOS Web 界面预览" width="860">
   <br><sub>Web 界面预览（演示数据；实际保存路径以 NAS 环境为准）</sub>
 </p>
 
-- 当前产物为**未签名本地测试包**：`dist/BiliExtract-v1.2.1-fnos-x86.fpk`（构建产物不提交进 Git）；已发布为 [v1.2.1-fnos 预发布](../../releases/tag/v1.2.1-fnos)。
+<p align="center">
+  <img src="docs/fnos-download-dir.png" alt="更改下载目录" width="620">
+  <br><sub>更改下载目录：支持输入绝对路径、快捷填入 fnOS 共享/授权目录与一键恢复默认（演示数据）</sub>
+</p>
+
+- fnOS 包版本 **1.2.2**：支持在页面内更改下载目录、快捷填入 fnOS 授权目录、保存前验证写入权限、重启后保留与一键恢复默认；下载目录只影响之后创建的任务。为支持应用中心覆盖升级，fnOS 包版本单独提升到 1.2.2，Windows 稳定版仍为 1.2.1。
+- 当前产物为**未签名本地测试包**：`dist/BiliExtract-v1.2.2-fnos-x86.fpk`（构建产物不提交进 Git）；已发布为 [v1.2.2-fnos 预发布](../../releases/tag/v1.2.2-fnos)。
 - 安装、端口、数据目录、安全注意、构建方法与已知限制见 **[FNOS.md](FNOS.md)**。
 - 本次未在 fnOS 实机安装验证；Web 服务仅提供 HTTP、没有应用级认证，请只在可信局域网使用。
 
@@ -113,7 +119,7 @@
 - **关于与许可**：应用内可查看第三方组件声明、FFmpeg GPLv3 说明与 MITNC-1.1 许可证全文。
 - **问题反馈**：页脚、错误提示弹窗与关于界面均提供「如遇 bug 请提交 Issue」入口，直达 GitHub Issues。
 - **隐私**：无遥测、无统计、无后台上传。
-- **fnOS 原生应用**：提供 x86_64 `.fpk`，以内嵌 Web 界面在 NAS 上解析并下载，保存到飞牛共享目录；详见 [FNOS.md](FNOS.md)。
+- **fnOS 原生应用**：提供 x86_64 `.fpk`，以内嵌 Web 界面在 NAS 上解析并下载；默认保存到飞牛共享目录，可在「保存位置 → 更改」设置其他可写目录；详见 [FNOS.md](FNOS.md)。
 
 ## 🚀 快速开始
 
@@ -133,9 +139,9 @@
 
 ### fnOS NAS 版
 
-1. 从 [v1.2.1-fnos 预发布](../../releases/tag/v1.2.1-fnos) 下载 `.fpk`，按 [FNOS.md](FNOS.md) 安装并启动。
+1. 从 [v1.2.2-fnos 预发布](../../releases/tag/v1.2.2-fnos) 下载 `.fpk`，按 [FNOS.md](FNOS.md) 安装并启动。
 2. 从 fnOS 桌面打开 BiliExtract，或在浏览器访问 `http://<NAS_IP>:18080/`。
-3. 粘贴链接 → 选择分 P / 画质 → 下载；文件会保存到 `biliextract/downloads` 共享目录，页面「保存位置」会显示实际路径。
+3. 粘贴链接 → 选择分 P / 画质 → 下载；默认保存到 `biliextract/downloads` 共享目录，也可在页面「保存位置 → 更改」设置其他可写绝对路径，页面会显示当前路径。
 
 ## 🗂 数据存放位置
 
@@ -144,8 +150,8 @@
 | 安装版 / 直接运行 exe | `%LOCALAPPDATA%\BiliExtract` |
 | 便携版（存在 `portable.flag`） | 程序旁的 `BiliExtractData\` |
 | 下载文件默认位置 | `%USERPROFILE%\Videos\BiliExtract`（可更改） |
-| fnOS 版登录态与历史 | `${TRIM_PKGVAR}/server_session.json`、`server_history.json`（0600 权限的明文 JSON，不使用 DPAPI） |
-| fnOS 版下载文件 | 共享目录 `biliextract/downloads`（路径由 fnOS 指定，页面「保存位置」显示） |
+| fnOS 版登录态、历史与设置 | `${TRIM_PKGVAR}/server_session.json`、`server_history.json`、`server_settings.json`（0600 权限的明文 JSON，不使用 DPAPI） |
+| fnOS 版下载文件 | 默认共享目录 `biliextract/downloads`；可在页面「保存位置 → 更改」设置其他有写入权限的绝对路径，页面会显示当前路径 |
 
 数据目录内包含：`session.dat`（DPAPI 加密的登录 Cookie）、`settings.json`、`history.json`、`app.log`（不记录 Cookie 与密码）以及首次合并时释放的 `bin\ffmpeg.exe`。下载过程的临时目录以 `.biliextract-tmp-` 开头，任务结束自动删除；异常遗留的临时目录会在后续下载时清理。
 
@@ -219,7 +225,7 @@ BiliExtract.exe --cli-notify "BiliExtract · 下载完成" "测试通知"
 # 交叉编译 Linux 静态 server、获取并校验 Linux FFmpeg、打包未签名 fpk
 powershell -ExecutionPolicy Bypass -File scripts\build-fnos.ps1
 
-# 输出：dist\BiliExtract-v1.2.1-fnos-x86.fpk
+# 输出：dist\BiliExtract-v1.2.2-fnos-x86.fpk
 ```
 
 更详细的环境准备、手动命令、签名与调试方式见 [FNOS.md](FNOS.md)。
@@ -244,7 +250,7 @@ BiliExtract/
 │  ├─ models.rs            # 数据模型
 │  ├─ util.rs              # 链接归一化、文件名清洗、剪贴板、便携模式
 │  ├─ cli.rs               # --cli-info / --cli-download / --cli-notify
-│  ├─ server_storage.rs    # fnOS 版登录态与历史（0600 JSON）
+│  ├─ server_storage.rs    # fnOS 版登录态、历史与设置（0600 JSON）
 │  └─ bin/biliextract-server.rs # fnOS Web 后端（tiny_http）
 ├─ vendor/egui/            # egui 0.32.3 本地补丁（命中测试 NaN 修复）
 ├─ web/index.html          # 内嵌到 server 的单文件 Web 界面

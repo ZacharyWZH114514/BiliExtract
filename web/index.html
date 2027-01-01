@@ -120,6 +120,8 @@ button:disabled{cursor:not-allowed;}
 .card-title{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:700;letter-spacing:.1px;}
 .card-title .icon{color:var(--muted);}
 .side-tag{font-size:10.5px;color:var(--faint);border:1px solid var(--border);border-radius:999px;padding:2px 8px;white-space:nowrap;}
+.side-tag.accent{color:#8fe4ff;border-color:rgba(0,174,236,.34);background:rgba(0,174,236,.08);}
+.head-actions{display:flex;align-items:center;gap:8px;flex:none;}
 
 .banner{
   display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:14px;
@@ -408,6 +410,26 @@ a.chip:hover{color:#a7ebff;border-color:rgba(0,174,236,.4);text-decoration:none;
   margin-top:9px;padding:8px 10px;border-radius:9px;color:#ffb8c3;font-size:12px;line-height:1.6;
   background:rgba(255,107,129,.09);border:1px solid rgba(255,107,129,.25);overflow-wrap:anywhere;
 }
+.dir-label{display:block;margin:0 0 6px;}
+.text-input{
+  width:100%;height:42px;padding:0 13px;border-radius:12px;
+  border:1px solid var(--border);background:rgba(5,9,19,.62);color:var(--text);
+  font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12.5px;line-height:1.6;outline:none;
+}
+.text-input:focus{border-color:rgba(0,174,236,.65);box-shadow:0 0 0 3px rgba(0,174,236,.1);}
+.text-input::placeholder{color:#566383;}
+.dir-suggestions-label{margin:15px 0 0;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.2px;}
+.dir-suggestions{display:flex;flex-direction:column;gap:6px;margin-top:7px;max-height:190px;overflow:auto;padding-right:2px;}
+.dir-suggestion{
+  display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:8px 10px;
+  border-radius:9px;border:1px solid var(--border);background:rgba(7,12,24,.34);color:var(--text);
+  text-align:left;cursor:pointer;transition:border-color .15s,background .15s;
+}
+.dir-suggestion:hover{border-color:rgba(0,174,236,.45);background:rgba(0,174,236,.07);}
+.dir-suggestion-label{font-size:11px;line-height:1.5;color:#8fe4ff;font-weight:600;}
+.dir-suggestion-path{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:11px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere;}
+.modal-actions.dir-actions{justify-content:space-between;}
+.dir-action-group{display:flex;align-items:center;flex-wrap:wrap;gap:9px;}
 .divider{height:1px;background:var(--border);margin:15px 0;}
 
 .toast-wrap{
@@ -552,6 +574,10 @@ a.chip:hover{color:#a7ebff;border-color:rgba(0,174,236,.4);text-decoration:none;
     <section class="card">
       <div class="card-head">
         <h2 class="card-title"><span data-icon="folder"></span>保存位置</h2>
+        <div class="head-actions">
+          <span class="side-tag accent" id="downloadDirTag" hidden>自定义</span>
+          <button class="btn-link subtle" type="button" data-action="open-download-dir">更改</button>
+        </div>
       </div>
       <div class="folder-box">
         <code id="downloadDir">—</code>
@@ -559,7 +585,7 @@ a.chip:hover{color:#a7ebff;border-color:rgba(0,174,236,.4);text-decoration:none;
           <span data-icon="copy"></span>
         </button>
       </div>
-      <p class="side-note">下载完成的文件会保存在这台 NAS 的上述目录中。可在飞牛「文件管理」里打开应用声明的共享目录查看。</p>
+      <p class="side-note">可在「更改」中设置其他可写目录；默认是 fnOS 声明的共享目录，可在飞牛「文件管理」中查看。</p>
     </section>
 
     <section class="card history-card">
@@ -615,6 +641,30 @@ a.chip:hover{color:#a7ebff;border-color:rgba(0,174,236,.4);text-decoration:none;
     <div class="modal-actions">
       <button class="btn btn-secondary" type="button" data-action="close-import">取消</button>
       <button class="btn btn-primary" type="button" id="importSubmit" data-action="import-submit"><span data-icon="check"></span>验证并登录</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="dirModal" hidden>
+  <div class="modal-card wide" role="dialog" aria-modal="true" aria-labelledby="dirTitle">
+    <button class="modal-x" type="button" data-action="close-download-dir" aria-label="关闭"><span data-icon="close"></span></button>
+    <h2 class="modal-title" id="dirTitle">更改下载目录</h2>
+    <p class="modal-desc">新目录只对之后创建的任务生效；正在下载的任务仍保存在原目录。</p>
+    <label class="field-label dir-label" for="downloadDirInput">NAS 绝对路径</label>
+    <input class="text-input" id="downloadDirInput" type="text" spellcheck="false" autocomplete="off"
+           placeholder="/vol1/1000/BiliExtract" aria-label="下载目录绝对路径">
+    <div class="form-error" id="dirError" role="alert" hidden></div>
+    <p class="hint-small">目录不存在时会尝试创建；保存前会验证目录的写入权限。fnOS 用户可在应用设置的「授权目录」中添加目录；如果新目录没有出现在下方列表，请重启应用。也可以直接使用共享目录下的子文件夹。</p>
+    <div id="dirSuggestionsWrap" hidden>
+      <div class="dir-suggestions-label">常用位置（点击填入）</div>
+      <div class="dir-suggestions" id="dirSuggestions"></div>
+    </div>
+    <div class="modal-actions dir-actions">
+      <button class="btn btn-secondary" type="button" id="dirReset" data-action="reset-download-dir">恢复默认</button>
+      <div class="dir-action-group">
+        <button class="btn btn-secondary" type="button" data-action="close-download-dir">取消</button>
+        <button class="btn btn-primary" type="button" id="dirSubmit" data-action="save-download-dir"><span data-icon="check"></span>保存</button>
+      </div>
     </div>
   </div>
 </div>
@@ -752,6 +802,7 @@ a.chip:hover{color:#a7ebff;border-color:rgba(0,174,236,.4);text-decoration:none;
     polling: false,
     pollTimer: null,
     importing: false,
+    dirSaving: false,
     lastFocus: null,
     qr: { open: false, gen: 0, timer: null, failures: 0 }
   };
@@ -850,14 +901,25 @@ a.chip:hover{color:#a7ebff;border-color:rgba(0,174,236,.4);text-decoration:none;
     }
   }
 
+  function renderDownloadDir() {
+    var me = state.me;
+    if (!me) return;
+    var dir = me.download_dir || '—';
+    var el = $('#downloadDir');
+    if (el) {
+      el.textContent = dir;
+      el.title = dir;
+    }
+    var tag = $('#downloadDirTag');
+    if (tag) tag.hidden = !me.custom_download_dir;
+  }
+
   async function refreshMe(showToast) {
     try {
       var data = await api('/api/me');
       state.me = data;
       setOffline(false, '');
-      var dir = data.download_dir || '—';
-      $('#downloadDir').textContent = dir;
-      $('#downloadDir').title = dir;
+      renderDownloadDir();
       if (data.version) $('#footerVersion').textContent = 'v' + data.version;
       renderAccount();
       return true;
@@ -1314,9 +1376,9 @@ a.chip:hover{color:#a7ebff;border-color:rgba(0,174,236,.4);text-decoration:none;
 
   function closeModal(mask) {
     mask.hidden = true;
-    var qrModal = $('#qrModal');
-    var importModal = $('#importModal');
-    if (qrModal.hidden && importModal.hidden) document.body.classList.remove('modal-open');
+    if ($$('.modal-mask').every(function (m) { return m.hidden; })) {
+      document.body.classList.remove('modal-open');
+    }
     if (state.lastFocus && document.body.contains(state.lastFocus)) {
       try { state.lastFocus.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
     }
@@ -1426,6 +1488,122 @@ a.chip:hover{color:#a7ebff;border-color:rgba(0,174,236,.4);text-decoration:none;
     $('#qrBox').innerHTML = '';
     setQrStatus('', '');
     closeModal(mask);
+  }
+
+  function showDirError(message) {
+    var el = $('#dirError');
+    el.textContent = String(message || '');
+    el.hidden = !message;
+  }
+
+  function renderDirSuggestions() {
+    var wrap = $('#dirSuggestionsWrap');
+    var list = $('#dirSuggestions');
+    var dirs = (state.me && Array.isArray(state.me.suggested_dirs)) ? state.me.suggested_dirs : [];
+    if (!dirs.length) {
+      wrap.hidden = true;
+      list.innerHTML = '';
+      return;
+    }
+    list.innerHTML = dirs.map(function (item) {
+      var path = String(item.path == null ? '' : item.path);
+      var label = String(item.label == null ? '目录' : item.label);
+      return '<button type="button" class="dir-suggestion" data-action="use-dir-suggestion" data-path="' + esc(path) + '">' +
+        '<span class="dir-suggestion-label">' + esc(label) + '</span>' +
+        '<span class="dir-suggestion-path">' + esc(path) + '</span>' +
+      '</button>';
+    }).join('');
+    wrap.hidden = false;
+  }
+
+  function syncDirResetButton() {
+    var btn = $('#dirReset');
+    if (!btn) return;
+    var me = state.me;
+    var atDefault = !me || !me.download_dir || me.download_dir === me.default_download_dir;
+    btn.disabled = !!state.dirSaving || atDefault;
+  }
+
+  function setDirBusy(busy) {
+    state.dirSaving = !!busy;
+    var btn = $('#dirSubmit');
+    if (btn) {
+      btn.disabled = !!busy;
+      btn.innerHTML = busy
+        ? '<span class="spinner"></span><span>正在验证并保存…</span>'
+        : icon('check') + '<span>保存</span>';
+    }
+    syncDirResetButton();
+  }
+
+  function applyDownloadDir(data) {
+    if (!state.me) return;
+    state.me.download_dir = data.download_dir || state.me.download_dir;
+    state.me.default_download_dir = data.default_download_dir || state.me.default_download_dir;
+    state.me.custom_download_dir = !!data.custom_download_dir;
+    if (Array.isArray(data.suggested_dirs)) state.me.suggested_dirs = data.suggested_dirs;
+    renderDownloadDir();
+  }
+
+  function openDirModal() {
+    var mask = $('#dirModal');
+    if (!mask.hidden) { $('#downloadDirInput').focus(); return; }
+    openModal(mask);
+    var input = $('#downloadDirInput');
+    input.value = (state.me && state.me.download_dir) ? state.me.download_dir : '';
+    showDirError('');
+    setDirBusy(state.dirSaving);
+    renderDirSuggestions();
+    window.setTimeout(function () {
+      input.focus();
+      try { input.select(); } catch (err) { /* ignore */ }
+    }, 60);
+  }
+
+  function closeDirModal() {
+    var mask = $('#dirModal');
+    if (mask.hidden) return;
+    $('#downloadDirInput').value = '';
+    showDirError('');
+    closeModal(mask);
+  }
+
+  function useDirSuggestion(path) {
+    var input = $('#downloadDirInput');
+    if (!input) return;
+    input.value = String(path == null ? '' : path);
+    showDirError('');
+    input.focus();
+    try { input.setSelectionRange(input.value.length, input.value.length); } catch (err) { /* ignore */ }
+  }
+
+  async function saveDownloadDir(reset) {
+    if (state.dirSaving) return;
+    var payload;
+    if (reset) {
+      payload = { reset: true };
+    } else {
+      var input = $('#downloadDirInput');
+      var raw = input.value.trim();
+      if (!raw) {
+        showDirError('请输入下载目录路径。');
+        input.focus();
+        return;
+      }
+      payload = { path: raw };
+    }
+    showDirError('');
+    setDirBusy(true);
+    try {
+      var data = await api('/api/settings/download-dir', { method: 'POST', body: payload });
+      applyDownloadDir(data);
+      closeDirModal();
+      toast(reset ? '已恢复默认下载目录。' : '下载目录已更新；仅对之后创建的任务生效。', 'success');
+    } catch (err) {
+      showDirError(err.message || '保存下载目录失败，请检查路径与写入权限。');
+    } finally {
+      setDirBusy(false);
+    }
   }
 
   function showImportError(message) {
@@ -1659,6 +1837,21 @@ a.chip:hover{color:#a7ebff;border-color:rgba(0,174,236,.4);text-decoration:none;
       case 'copy-download-dir':
         copyText(state.me && state.me.download_dir ? state.me.download_dir : '');
         break;
+      case 'open-download-dir':
+        openDirModal();
+        break;
+      case 'close-download-dir':
+        closeDirModal();
+        break;
+      case 'save-download-dir':
+        saveDownloadDir(false);
+        break;
+      case 'reset-download-dir':
+        saveDownloadDir(true);
+        break;
+      case 'use-dir-suggestion':
+        useDirSuggestion(target.getAttribute('data-path') || '');
+        break;
       case 'clear-history':
         clearHistory();
         break;
@@ -1707,19 +1900,29 @@ a.chip:hover{color:#a7ebff;border-color:rgba(0,174,236,.4);text-decoration:none;
   function setupModalEvents() {
     var qrMask = $('#qrModal');
     var importMask = $('#importModal');
+    var dirMask = $('#dirModal');
     qrMask.addEventListener('click', function (event) { if (event.target === qrMask) closeQr(); });
     importMask.addEventListener('click', function (event) { if (event.target === importMask) closeImport(); });
+    dirMask.addEventListener('click', function (event) { if (event.target === dirMask) closeDirModal(); });
+    $('#downloadDirInput').addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        saveDownloadDir(false);
+      }
+    });
 
     document.addEventListener('keydown', function (event) {
       var qrOpen = !qrMask.hidden;
       var importOpen = !importMask.hidden;
+      var dirOpen = !dirMask.hidden;
       if (event.key === 'Escape') {
-        if (importOpen) { event.preventDefault(); closeImport(); }
+        if (dirOpen) { event.preventDefault(); closeDirModal(); }
+        else if (importOpen) { event.preventDefault(); closeImport(); }
         else if (qrOpen) { event.preventDefault(); closeQr(); }
         return;
       }
-      if (event.key === 'Tab' && (qrOpen || importOpen)) {
-        var mask = importOpen ? importMask : qrMask;
+      if (event.key === 'Tab' && (qrOpen || importOpen || dirOpen)) {
+        var mask = dirOpen ? dirMask : importOpen ? importMask : qrMask;
         var nodes = $$('button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])', mask).filter(function (el) {
           return el.offsetParent !== null;
         });

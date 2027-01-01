@@ -20,11 +20,12 @@ use api::{validate_cookies, ApiClient, QrPoll, QrSession};
 use download::{run_download, DownloadError, DownloadProgress};
 use models::{Cookie, HistoryItem, UserInfo};
 use serde_json::{json, Value};
-use std::collections::HashMap;
-use std::io::Read;
-use std::path::PathBuf;
+use std::collections::{HashMap, HashSet};
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::{SystemTime, UNIX_EPOCH};
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 use util::{ensure_app_dir, now_unix};
 
@@ -80,7 +81,8 @@ struct TaskEntry {
 }
 
 struct AppState {
-    download_dir: PathBuf,
+    download_dir: Mutex<PathBuf>,
+    default_download_dir: PathBuf,
     cookies: Mutex<Vec<Cookie>>,
     user: Mutex<Option<UserInfo>>,
     history: Mutex<Vec<HistoryItem>>,
@@ -147,6 +149,106 @@ fn parse_json_body(body: &[u8]) -> Result<Value, String> {
         return Ok(json!({}));
     }
     serde_json::from_slice(body).map_err(|_| "请求内容不是有效的 JSON。".to_string())
+}
+
+fn app_version() -> String {
+    std::env::var("BILIEXTRACT_VERSION")
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string())
+}
+
+fn prepare_download_dir(raw: &str, create_missing: bool) -> Result<PathBuf, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err("请输入下载目录路径。".to_string());
+    }
+    if trimmed.len() > 4096 {
+        return Err("下载目录路径过长。".to_string());
+    }
+    if trimmed.contains('\0') {
+        return Err("下载目录路径包含非法字符。".to_string());
+    }
+    let path = PathBuf::from(trimmed);
+    match std::fs::metadata(&path) {
+        Ok(meta) => {
+            if !meta.is_dir() {
+                return Err("该路径不是文件夹。".to_string());
+            }
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound && create_missing => {
+            std::fs::create_dir_all(&path).map_err(|e| format!("无法创建下载目录：{e}"))?;
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            return Err("下载目录不存在。".to_string());
+        }
+        Err(err) => return Err(format!("下载目录无法访问：{err}")),
+    }
+
+    // Verify real write permission before saving. fnOS uses Windows ACLs, so a
+    // permission check based on mode bits alone would be misleading.
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let probe = path.join(format!(
+        ".biliextract-write-test-{}-{stamp}",
+        std::process::id()
+    ));
+    let probe_result = (|| -> Result<(), String> {
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&probe)
+            .map_err(|e| format!("无法写入该目录：{e}"))?;
+        file.write_all(b"ok")
+            .map_err(|e| format!("无法写入该目录：{e}"))?;
+        let _ = file.sync_all();
+        Ok(())
+    })();
+    let _ = std::fs::remove_file(&probe);
+    probe_result?;
+    Ok(path)
+}
+
+fn add_suggestion(
+    entries: &mut Vec<(String, PathBuf)>,
+    seen: &mut HashSet<String>,
+    label: &str,
+    path: PathBuf,
+) {
+    if !path.is_dir() {
+        return;
+    }
+    let key = path.to_string_lossy().to_string();
+    if key.is_empty() || !seen.insert(key) {
+        return;
+    }
+    entries.push((label.to_string(), path));
+}
+
+fn collect_download_dir_suggestions(default_dir: &Path, current_dir: &Path) -> Vec<Value> {
+    let mut entries: Vec<(String, PathBuf)> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    add_suggestion(&mut entries, &mut seen, "默认目录", default_dir.to_path_buf());
+    if current_dir != default_dir {
+        add_suggestion(&mut entries, &mut seen, "当前目录", current_dir.to_path_buf());
+    }
+    for (var, label) in [
+        ("TRIM_DATA_ACCESSIBLE_PATHS", "已授权目录"),
+        ("TRIM_DATA_SHARE_PATHS", "共享目录"),
+    ] {
+        if let Ok(value) = std::env::var(var) {
+            for path in std::env::split_paths(&value) {
+                add_suggestion(&mut entries, &mut seen, label, path);
+            }
+        }
+    }
+    entries
+        .into_iter()
+        .map(|(label, path)| json!({"label": label, "path": path.to_string_lossy()}))
+        .collect()
 }
 
 fn parse_url_parts(url: &str) -> (String, HashMap<String, String>) {
@@ -263,6 +365,9 @@ fn start_download(state: &Arc<AppState>, payload: &Value) -> Result<Value, Strin
     state.prune_tasks();
     let seq = state.next_task.fetch_add(1, Ordering::Relaxed) + 1;
     let task_id = format!("t{}-{}", now_unix(), seq);
+    // Capture the destination when the task is created. Changing the download
+    // directory later affects new tasks only.
+    let download_dir = state.download_dir.lock().unwrap().clone();
     let cancel = Arc::new(AtomicBool::new(false));
     let view = TaskView {
         id: task_id.clone(),
@@ -326,7 +431,7 @@ fn start_download(state: &Arc<AppState>, payload: &Value) -> Result<Value, Strin
                 page_index,
                 &formats,
                 quality_index,
-                &state2.download_dir,
+                &download_dir,
                 cancel.clone(),
                 |progress: DownloadProgress| {
                     update(&state2, &|v| {
@@ -391,17 +496,23 @@ fn handle_api(state: &Arc<AppState>, method: &Method, path: &str, query: &HashMa
     match (method, path) {
         (Method::Get, "/api/health") => (
             200,
-            json!({"ok": true, "service": "biliextract-fnos", "version": env!("CARGO_PKG_VERSION")}),
+            json!({"ok": true, "service": "biliextract-fnos", "version": app_version()}),
         ),
         (Method::Get, "/api/me") => {
             let user = state.user.lock().unwrap().clone();
+            let current_dir = state.download_dir.lock().unwrap().clone();
+            let default_dir = state.default_download_dir.clone();
+            let suggestions = collect_download_dir_suggestions(&default_dir, &current_dir);
             (
                 200,
                 json!({
                     "ok": true,
                     "user": user,
-                    "version": env!("CARGO_PKG_VERSION"),
-                    "download_dir": state.download_dir.to_string_lossy(),
+                    "version": app_version(),
+                    "download_dir": current_dir.to_string_lossy(),
+                    "default_download_dir": default_dir.to_string_lossy(),
+                    "custom_download_dir": current_dir != default_dir,
+                    "suggested_dirs": suggestions,
                     "logged_in": !state.cookie_snapshot().is_empty(),
                 }),
             )
@@ -415,6 +526,70 @@ fn handle_api(state: &Arc<AppState>, method: &Method, path: &str, query: &HashMa
             history.clear();
             let _ = server_storage::save_history(&history);
             (200, json!({"ok": true}))
+        }
+        (Method::Post, "/api/settings/download-dir") => {
+            let payload = match parse_json_body(body) {
+                Ok(v) => v,
+                Err(err) => return (400, error_json(err)),
+            };
+            let default_dir = state.default_download_dir.clone();
+            let mut current_guard = state.download_dir.lock().unwrap();
+            let reset = payload.get("reset").and_then(Value::as_bool).unwrap_or(false);
+            let candidate: Result<PathBuf, (u16, String)> = if reset {
+                server_storage::save_settings(&server_storage::ServerSettings::default())
+                    .map(|_| default_dir.clone())
+                    .map_err(|err| (500u16, format!("保存设置失败：{err}")))
+            } else {
+                let raw = payload
+                    .get("path")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .trim();
+                if raw.is_empty() {
+                    Err((400u16, "请输入下载目录路径。".to_string()))
+                } else {
+                    let candidate = PathBuf::from(raw);
+                    if !candidate.is_absolute() {
+                        Err((
+                            400u16,
+                            "请输入 NAS 上的绝对路径，例如 /vol1/1000/BiliExtract。".to_string(),
+                        ))
+                    } else {
+                        match prepare_download_dir(raw, true) {
+                            Ok(path) => {
+                                let settings = server_storage::ServerSettings {
+                                    download_dir: Some(path.to_string_lossy().to_string()),
+                                };
+                                match server_storage::save_settings(&settings) {
+                                    Ok(()) => Ok(path),
+                                    Err(err) => Err((500u16, format!("保存设置失败：{err}"))),
+                                }
+                            }
+                            Err(err) => Err((400u16, err)),
+                        }
+                    }
+                }
+            };
+
+            match candidate {
+                Ok(new_dir) => {
+                    *current_guard = new_dir.clone();
+                    let custom = new_dir != default_dir;
+                    let suggestions = collect_download_dir_suggestions(&default_dir, &new_dir);
+                    (
+                        200,
+                        json!({
+                            "ok": true,
+                            "download_dir": new_dir.to_string_lossy(),
+                            "default_download_dir": default_dir.to_string_lossy(),
+                            "custom_download_dir": custom,
+                            "suggested_dirs": suggestions,
+                            "message": "下载目录已更新；仅对之后创建的任务生效。"
+                        }),
+                    )
+                }
+                Err((status, message)) => (status, error_json(message)),
+            }
         }
         (Method::Post, "/api/auth/qr/start") => {
             let mut session = match QrSession::new() {
@@ -602,14 +777,30 @@ fn main() {
             std::process::exit(1);
         }
     };
-    let download_dir = std::env::var("BILIEXTRACT_DOWNLOAD_DIR")
+    let configured_default = std::env::var("BILIEXTRACT_DOWNLOAD_DIR")
         .ok()
-        .filter(|value| !value.trim().is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| data_dir.join("downloads"));
-    if let Err(err) = std::fs::create_dir_all(&download_dir) {
-        eprintln!("无法创建下载目录 {}：{err}", download_dir.display());
-        std::process::exit(1);
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| data_dir.join("downloads").to_string_lossy().to_string());
+    let default_download_dir = match prepare_download_dir(&configured_default, true) {
+        Ok(dir) => dir,
+        Err(err) => {
+            eprintln!("无法准备下载目录 {configured_default}：{err}");
+            std::process::exit(1);
+        }
+    };
+    let settings = server_storage::load_settings();
+    let mut download_dir = default_download_dir.clone();
+    if let Some(saved) = settings
+        .download_dir
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        match prepare_download_dir(saved, false) {
+            Ok(dir) => download_dir = dir,
+            Err(err) => eprintln!("已保存的下载目录不可用，回退到默认目录：{saved}（{err}）"),
+        }
     }
     let host = std::env::var("BILIEXTRACT_HOST").unwrap_or_else(|_| "0.0.0.0".to_string());
     let port = std::env::var("BILIEXTRACT_PORT")
@@ -626,7 +817,8 @@ fn main() {
     };
     let session = server_storage::load_session();
     let state = Arc::new(AppState {
-        download_dir: download_dir.clone(),
+        download_dir: Mutex::new(download_dir.clone()),
+        default_download_dir: default_download_dir.clone(),
         cookies: Mutex::new(session.cookies),
         user: Mutex::new(session.user),
         history: Mutex::new(server_storage::load_history()),
@@ -636,7 +828,7 @@ fn main() {
     });
     println!(
         "BiliExtract fnOS server v{} listening on http://{address} (data: {}, downloads: {})",
-        env!("CARGO_PKG_VERSION"),
+        app_version(),
         data_dir.display(),
         download_dir.display()
     );
@@ -645,5 +837,44 @@ fn main() {
         std::thread::spawn(move || {
             handle_request(state, request);
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::prepare_download_dir;
+
+    #[test]
+    fn prepare_download_dir_creates_checks_and_cleans_probe() {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let base = std::env::temp_dir().join(format!(
+            "biliextract-download-dir-test-{}-{stamp}",
+            std::process::id()
+        ));
+        let target = base.join("nested");
+        let target_str = target.to_string_lossy().to_string();
+        let prepared = prepare_download_dir(&target_str, true).expect("create missing directory");
+        assert!(prepared.is_dir());
+        let leftovers = std::fs::read_dir(&prepared)
+            .unwrap()
+            .filter_map(|entry| entry.ok())
+            .filter(|entry| {
+                entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with(".biliextract-write-test-")
+            })
+            .count();
+        assert_eq!(leftovers, 0);
+
+        let file = base.join("not-a-folder.txt");
+        std::fs::write(&file, b"x").unwrap();
+        let file_str = file.to_string_lossy().to_string();
+        let err = prepare_download_dir(&file_str, true).unwrap_err();
+        assert!(err.contains("不是文件夹"), "unexpected error: {err}");
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

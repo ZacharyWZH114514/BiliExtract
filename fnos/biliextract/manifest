@@ -1,7 +1,7 @@
 appname = biliextract
-version = 1.2.1
+version = 1.2.2
 display_name = BiliExtract
-desc = 飞牛 fnOS 上的哔哩哔哩视频提取器：在浏览器中解析视频、选择画质，并把 MP4 合并保存到 NAS。
+desc = 飞牛 fnOS 上的哔哩哔哩视频提取器：在浏览器中解析视频、选择画质，并把 MP4 合并保存到 NAS（支持自定义下载目录）。
 source = thirdparty
 platform = x86
 maintainer = ZacharyWZH
@@ -13,4 +13,4 @@ desktop_applaunchname = biliextract.main
 service_port = 18080
 checkport = true
 ctl_stop = true
-changelog = 新增 fnOS 原生 Web 版：浏览器解析、分 P 与画质选择、扫码或导入 Cookies 登录、下载进度与历史记录。
+changelog = 新增下载目录设置：支持保存到 fnOS 共享目录或授权目录、写入权限校验、重启后保留与一键恢复默认。

@@ -107,6 +107,7 @@ start_app() {
     BILIEXTRACT_DOWNLOAD_DIR="${download_dir}" \
     BILIEXTRACT_HOST="${HOST}" \
     BILIEXTRACT_PORT="${PORT}" \
+    BILIEXTRACT_VERSION="${TRIM_APPVER:-1.2.2}" \
     FFMPEG_PATH="${ffmpeg_bin}" \
     nohup "${server_bin}" >> "${LOG_FILE}" 2>&1 < /dev/null &
     pid=$!

@@ -26,12 +26,22 @@ pub struct SessionData {
     pub saved_at: i64,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+pub struct ServerSettings {
+    #[serde(default)]
+    pub download_dir: Option<String>,
+}
+
 fn session_file() -> PathBuf {
     app_data_dir().join("server_session.json")
 }
 
 fn history_file() -> PathBuf {
     app_data_dir().join("server_history.json")
+}
+
+fn settings_file() -> PathBuf {
+    app_data_dir().join("server_settings.json")
 }
 
 fn write_private(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
@@ -104,4 +114,17 @@ pub fn save_history(items: &[HistoryItem]) -> Result<(), String> {
     let _ = ensure_app_dir()?;
     let bytes = serde_json::to_vec(items).map_err(|e| e.to_string())?;
     write_private(&history_file(), &bytes)
+}
+
+pub fn load_settings() -> ServerSettings {
+    fs::read(settings_file())
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_default()
+}
+
+pub fn save_settings(settings: &ServerSettings) -> Result<(), String> {
+    let _ = ensure_app_dir()?;
+    let bytes = serde_json::to_vec_pretty(settings).map_err(|e| e.to_string())?;
+    write_private(&settings_file(), &bytes)
 }
